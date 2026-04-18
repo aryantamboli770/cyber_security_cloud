@@ -1,0 +1,150 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* ─── Design Tokens ────────────────────────────────────────────────────── */
+:root {
+  --bg-base:       #050d1a;
+  --bg-surface:    #0f172a;
+  --bg-elevated:   #1e293b;
+  --border-subtle: rgba(255,255,255,0.08);
+  --border-glow:   rgba(56,189,248,0.3);
+
+  --text-primary:  #f1f5f9;
+  --text-secondary:#94a3b8;
+
+  --accent-blue:   #38bdf8;
+  --accent-purple: #818cf8;
+  --accent-green:  #22c55e;
+  --accent-red:    #ef4444;
+  --accent-yellow: #f59e0b;
+}
+
+/* ─── Base ──────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+
+  /* Animated grid background */
+  background-image:
+    linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+code, pre, .font-monospace { font-family: 'JetBrains Mono', 'Courier New', monospace !important; }
+
+/* ─── Scrollbar ─────────────────────────────────────────────────────────── */
+::-webkit-scrollbar       { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-surface); }
+::-webkit-scrollbar-thumb { background: var(--bg-elevated); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-blue); }
+
+/* ─── Gradient Text ─────────────────────────────────────────────────────── */
+.text-gradient {
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-purple) 100%);
+}
+
+/* ─── Glass Card ─────────────────────────────────────────────────────────── */
+.glass-card {
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 3px rgba(0,0,0,0.3),
+    0 4px 20px rgba(0,0,0,0.2),
+    inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+/* ─── Cyber Border (glowing red) ─────────────────────────────────────────── */
+.cyber-border {
+  position: relative;
+  border: 1px solid rgba(239,68,68,0.4) !important;
+  box-shadow: 0 0 20px rgba(239,68,68,0.1), 0 0 60px rgba(239,68,68,0.05);
+}
+
+/* ─── Primary Button ─────────────────────────────────────────────────────── */
+.btn-primary-custom {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  border: none;
+  color: #fff;
+  border-radius: 8px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
+}
+.btn-primary-custom:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(99,102,241,0.45);
+  color: #fff;
+  opacity: 0.95;
+}
+.btn-primary-custom:active { transform: translateY(0); }
+.btn-primary-custom:disabled { opacity: 0.5; transform: none; box-shadow: none; }
+
+/* ─── Override Bootstrap dark form controls ──────────────────────────────── */
+.form-control,
+.form-select {
+  background-color: var(--bg-elevated) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-subtle) !important;
+  border-radius: 8px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--accent-blue) !important;
+  box-shadow: 0 0 0 3px rgba(56,189,248,0.15) !important;
+  outline: none;
+}
+.form-control::placeholder { color: var(--text-secondary) !important; }
+
+/* ─── Badge tweaks ────────────────────────────────────────────────────────── */
+.badge { font-weight: 600; letter-spacing: 0.03em; }
+
+/* ─── Navbar ─────────────────────────────────────────────────────────────── */
+.navbar { border-radius: 14px; }
+.navbar-brand { font-size: 1.15rem; letter-spacing: -0.02em; }
+.nav-link { border-radius: 8px; transition: background .15s; font-weight: 500; }
+.nav-link:hover { background: rgba(255,255,255,0.07); }
+
+/* ─── Stat cards ─────────────────────────────────────────────────────────── */
+.display-4 { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.03em; }
+
+/* ─── Tables ─────────────────────────────────────────────────────────────── */
+.table { --bs-table-bg: transparent; }
+.table-hover > tbody > tr:hover { --bs-table-accent-bg: rgba(56,189,248,0.05); }
+
+/* ─── Nav pills ──────────────────────────────────────────────────────────── */
+.nav-pills .nav-link { border-radius: 8px; color: var(--text-secondary); font-weight: 600; }
+.nav-pills .nav-link.active { background: linear-gradient(135deg,#3b82f6,#6366f1) !important; color: #fff; }
+
+/* ─── Form switch (SecurityToggle) ─────────────────────────────────────────── */
+.form-check-input { cursor: pointer; }
+.form-check-input:checked { background-color: var(--accent-green); border-color: var(--accent-green); }
+
+/* ─── Entrance animations ────────────────────────────────────────────────── */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.container, .container-fluid { animation: fadeSlideUp 0.35s ease both; }
+
+/* ─── Spinner pulse ──────────────────────────────────────────────────────── */
+@keyframes pulse {
+  0%,100% { opacity: 1; } 50% { opacity: .4; }
+}
+.pulse { animation: pulse 1.4s ease-in-out infinite; }
+
+/* ─── Alert dismissable toast ─────────────────────────────────────────────── */
+.alert.position-fixed { animation: fadeSlideUp 0.2s ease both; border-radius: 10px; }

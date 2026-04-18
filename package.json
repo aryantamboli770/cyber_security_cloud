@@ -1,0 +1,15 @@
+{
+  "name": "olms-security-demo",
+  "version": "1.0.0",
+  "description": "Online Library Management System Security Demonstration",
+  "main": "index.js",
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "seed": "cd backend && node database/seed.js",
+    "dev": "concurrently \"cd backend && npm run dev\" \"cd frontend && npm run dev\"",
+    "test:security": "cd security_tests && node test_all.js"
+  },
+  "dependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
