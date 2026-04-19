@@ -1,269 +1,127 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import { 
+  Shield, 
+  ShieldAlert, 
+  Terminal, 
+  Code, 
+  Zap, 
+  AlertCircle,
+  Database,
+  Lock,
+  Activity,
+  History,
+  ShieldCheck,
+  UserCheck
+} from 'lucide-react';
 
 const BASE = 'http://localhost:5000/api';
 
-// ─── STRIDE threat definitions ─────────────────────────────────────────────
 const THREATS = [
   {
     id: 'spoofing',
     letter: 'S',
-    color: 'danger',
+    icon: <UserCheck size={20}/>,
+    color: 'var(--accent-danger)',
     name: 'Spoofing',
     subtitle: 'Credential Stuffing / Weak Auth',
-    description:
-      'Vulnerable endpoint stores passwords in plain text and uses a weak JWT secret with no expiry. ' +
-      'An attacker can guess or brute-force credentials and receive a never-expiring token.',
+    description: 'Vulnerable endpoint stores passwords in plain text and uses a weak JWT secret with no expiry.',
     vulnEndpoint: 'POST /api/vulnerable/login',
     secureEndpoint: 'POST /api/secure/login',
-    fix: 'bcryptjs (rounds=12) + JWT expiry (15min) + MFA OTP simulation',
-    attackFn: () =>
-      axios.post(`${BASE}/vulnerable/login`, {
-        email: 'victim@olms.com',
-        password: 'Password@123',
-      }),
-    defenseFn: () =>
-      axios.post(`${BASE}/secure/login`, {
-        email: 'victim@olms.com',
-        password: 'Password@123',
-      }),
+    fix: 'bcryptjs (rounds=12) + JWT expiry (15min) + MFA simulation',
+    attackFn: () => axios.post(`${BASE}/vulnerable/login`, { email: 'victim@olms.com', password: 'Password@123' }),
+    defenseFn: () => axios.post(`${BASE}/secure/login`, { email: 'victim@olms.com', password: 'Password@123' }),
   },
   {
     id: 'tampering',
     letter: 'T',
-    color: 'warning',
+    icon: <History size={20}/>,
+    color: 'var(--accent-warning)',
     name: 'Tampering',
     subtitle: 'Data Manipulation / No Validation',
-    description:
-      'Vulnerable borrow endpoint accepts any due date including dates far in the future ' +
-      'with no validation, no auth and no integrity seal on the record.',
+    description: 'Vulnerable borrow endpoint accepts any due date including dates far in the future with no validation.',
     vulnEndpoint: 'PUT /api/vulnerable/borrow/:id',
     secureEndpoint: 'PUT /api/secure/borrow/:id',
-    fix: 'express-validator, date range check (max 30 days), HMAC integrity hash stored in DB',
-    attackFn: () =>
-      axios.put(`${BASE}/vulnerable/borrow/000000000000000000000001`, {
-        dueDate: '2099-12-31',
-      }),
-    defenseFn: () =>
-      axios.put(
-        `${BASE}/secure/borrow/000000000000000000000001`,
-        { dueDate: '2099-12-31' },
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token') || 'invalid'}` } }
-      ),
+    fix: 'express-validator, date range check (max 30 days), integrity hash',
+    attackFn: () => axios.put(`${BASE}/vulnerable/borrow/000000000000000000000001`, { dueDate: '2099-12-31' }),
+    defenseFn: () => axios.put(`${BASE}/secure/borrow/000000000000000000000001`, { dueDate: '2099-12-31' }, { headers: { Authorization: `Bearer ${localStorage.getItem('token') || 'invalid'}` } }),
   },
   {
     id: 'repudiation',
     letter: 'R',
-    color: 'secondary',
+    icon: <Shield size={20}/>,
+    color: 'var(--text-muted)',
     name: 'Repudiation',
     subtitle: 'No Audit Trail',
-    description:
-      'Vulnerable routes have zero logging. An attacker can perform actions and deny them — ' +
-      'there is no Winston log, no DB record, and no forensic trace.',
-    vulnEndpoint: 'POST /api/vulnerable/login (no logging)',
+    description: 'Vulnerable routes have zero logging. An attacker can perform actions and deny them — no forensic trace.',
+    vulnEndpoint: 'POST /api/vulnerable/login (no logs)',
     secureEndpoint: 'POST /api/secure/login (Winston + MongoDB)',
     fix: 'Winston audit logger + AuditLog MongoDB collection on every secure action',
-    attackFn: () =>
-      axios.post(`${BASE}/vulnerable/login`, {
-        email: 'victim@olms.com',
-        password: 'Password@123',
-      }),
-    defenseFn: () =>
-      axios.post(`${BASE}/secure/login`, {
-        email: 'student@olms.com',
-        password: 'Stu@789',
-      }),
+    attackFn: () => axios.post(`${BASE}/vulnerable/login`, { email: 'victim@olms.com', password: 'Password@123' }),
+    defenseFn: () => axios.post(`${BASE}/secure/login`, { email: 'student@olms.com', password: 'Stu@789' }),
   },
   {
     id: 'info-disclosure',
     letter: 'I',
-    color: 'info',
-    name: 'Information Disclosure',
+    icon: <Database size={20}/>,
+    color: 'var(--accent-secondary)',
+    name: 'Info Disclosure',
     subtitle: 'NoSQL Injection / Verbose Errors',
-    description:
-      'Vulnerable search passes the raw request body directly to MongoDB.find(). ' +
-      'Injecting {"$gt":""} dumps the entire users collection — including password hashes.',
+    description: 'Vulnerable search passes raw body to MongoDB. Injecting {"$gt":""} dumps all user hashes.',
     vulnEndpoint: 'POST /api/vulnerable/search',
     secureEndpoint: 'POST /api/secure/search',
-    fix: 'express-mongo-sanitize strips $ and . keys, xss-clean, generic error messages, password field excluded',
-    attackFn: () =>
-      axios.post(`${BASE}/vulnerable/search`, {
-        query: { email: { $gt: '' } },
-      }),
-    defenseFn: () =>
-      axios.post(
-        `${BASE}/secure/search`,
-        { query: { email: { $gt: '' } } },
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token') || 'invalid'}` } }
-      ),
+    fix: 'express-mongo-sanitize strips $ and . keys, xss-clean, generic error messages',
+    attackFn: () => axios.post(`${BASE}/vulnerable/search`, { query: { email: { $gt: '' } } }),
+    defenseFn: () => axios.post(`${BASE}/secure/search`, { query: { email: { $gt: '' } } }, { headers: { Authorization: `Bearer ${localStorage.getItem('token') || 'invalid'}` } }),
   },
   {
     id: 'dos',
     letter: 'D',
-    color: 'primary',
+    icon: <Activity size={20}/>,
+    color: 'var(--accent-primary)',
     name: 'Denial of Service',
     subtitle: 'Rate-Limit Flood',
-    description:
-      'Vulnerable endpoint has no rate limiting. An attacker can flood it with thousands of ' +
-      'requests per second — exhausting server resources and causing downtime.',
+    description: 'Vulnerable endpoint has no rate limiting. An attacker can flood it causing resource exhaustion.',
     vulnEndpoint: 'POST /api/vulnerable/login (no rate limit)',
-    secureEndpoint: 'POST /api/secure/login (100 req/15min per IP)',
-    fix: 'express-rate-limit (100 req / 15 min), 10 KB body limit, 429 response on breach',
+    secureEndpoint: 'POST /api/secure/login (100 req/15min)',
+    fix: 'express-rate-limit (100 req / 15 min), 10 KB body limit, 429 response',
     attackFn: async () => {
-      // Fire 15 concurrent requests and return aggregate
-      const results = await Promise.allSettled(
-        Array.from({ length: 15 }, () =>
-          axios.post(`${BASE}/vulnerable/login`, { email: 'x', password: 'y' })
-        )
-      );
-      const statuses = results.map(r =>
-        r.status === 'fulfilled' ? r.value.status : r.reason?.response?.status || 0
-      );
-      return { data: { message: `15 requests sent. Statuses: ${statuses.join(', ')}` } };
+      const results = await Promise.allSettled(Array.from({ length: 5 }, () => axios.post(`${BASE}/vulnerable/login`, { email: 'x', password: 'y' })));
+      const statuses = results.map(r => r.status === 'fulfilled' ? r.value.status : r.reason?.response?.status || 0);
+      return { data: { message: `5 requests sent. Statuses: ${statuses.join(', ')}` } };
     },
     defenseFn: async () => {
-      const results = await Promise.allSettled(
-        Array.from({ length: 15 }, () =>
-          axios.post(`${BASE}/secure/login`, { email: 'x', password: 'y' })
-        )
-      );
-      const statuses = results.map(r =>
-        r.status === 'fulfilled' ? r.value.status : r.reason?.response?.status || 0
-      );
+      const results = await Promise.allSettled(Array.from({ length: 5 }, () => axios.post(`${BASE}/secure/login`, { email: 'x', password: 'y' })));
+      const statuses = results.map(r => r.status === 'fulfilled' ? r.value.status : r.reason?.response?.status || 0);
       const blocked = statuses.filter(s => s === 429).length;
-      return {
-        data: {
-          message: `15 requests sent. ${blocked} blocked with 429 Too Many Requests.`,
-          statuses,
-        },
-      };
+      return { data: { message: `5 requests sent. ${blocked} blocked with 429 Too Many Requests.`, statuses } };
     },
   },
   {
     id: 'elevation',
     letter: 'E',
-    color: 'success',
-    name: 'Elevation of Privilege',
+    icon: <ShieldCheck size={20}/>,
+    color: 'var(--accent-success)',
+    name: 'Privilege Elevation',
     subtitle: 'RBAC Bypass',
-    description:
-      'Vulnerable admin route has NO authentication or role-verification middleware. ' +
-      'Any unauthenticated request — or a student token — can access the admin user list.',
-    vulnEndpoint: 'GET /api/vulnerable/admin/users (no auth)',
-    secureEndpoint: 'GET /api/secure/admin/users (verifyRole admin)',
+    description: 'Vulnerable admin route has NO role-verification. Any unauthenticated request can access admin data.',
+    vulnEndpoint: 'GET /api/vulnerable/admin/users',
+    secureEndpoint: 'GET /api/secure/admin/users',
     fix: 'protect() JWT middleware + verifyRole(["admin"]) RBAC on every admin route',
     attackFn: () => axios.get(`${BASE}/vulnerable/admin/users`),
-    defenseFn: () =>
-      axios.get(`${BASE}/secure/admin/users`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token') || 'invalid'}` },
-      }),
+    defenseFn: () => axios.get(`${BASE}/secure/admin/users`, { headers: { Authorization: `Bearer ${localStorage.getItem('token') || 'invalid'}` } }),
   },
 ];
 
-// ─── Log entry ────────────────────────────────────────────────────────────
-const LogEntry = ({ log }) => {
-  const isAttack = log.type === 'attack';
-  return (
-    <div className="mb-4 font-monospace" style={{ fontSize: '0.78rem' }}>
-      <div className="d-flex justify-content-between align-items-center mb-1">
-        <span className={isAttack ? 'text-danger fw-bold' : 'text-success fw-bold'}>
-          [{log.type.toUpperCase()}] {log.threat}
-        </span>
-        <span className="text-muted">{log.time}</span>
-      </div>
-      <div className={`mb-1 ${isAttack ? 'text-warning' : 'text-info'}`}>
-        Status: {log.message}
-      </div>
-      <pre
-        className="text-light bg-black p-2 rounded border mb-0"
-        style={{ borderColor: isAttack ? '#ef4444' : '#22c55e', maxHeight: 180, overflow: 'auto' }}
-      >
-        {log.data}
-      </pre>
-    </div>
-  );
-};
-
-// ─── Threat Card ──────────────────────────────────────────────────────────
-const ThreatCard = ({ threat, onRun }) => {
-  const [loading, setLoading] = useState({ attack: false, defense: false });
-
-  const run = async (isAttack) => {
-    const key = isAttack ? 'attack' : 'defense';
-    setLoading(l => ({ ...l, [key]: true }));
-    await onRun(threat, isAttack);
-    setLoading(l => ({ ...l, [key]: false }));
-  };
-
-  return (
-    <div
-      className={`card glass-card border-${threat.color} border-opacity-50 h-100`}
-      style={{ transition: 'transform .2s' }}
-      onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-4px)')}
-      onMouseLeave={e => (e.currentTarget.style.transform = '')}
-    >
-      <div className="card-body d-flex flex-column p-4">
-        {/* Header */}
-        <div className="d-flex align-items-start gap-3 mb-3">
-          <div
-            className={`rounded-circle bg-${threat.color} bg-opacity-20 text-${threat.color} fw-black d-flex align-items-center justify-content-center flex-shrink-0`}
-            style={{ width: 46, height: 46, fontSize: '1.3rem', fontWeight: 900 }}
-          >
-            {threat.letter}
-          </div>
-          <div>
-            <h5 className="text-white fw-bold mb-0">{threat.name}</h5>
-            <small className={`text-${threat.color}`}>{threat.subtitle}</small>
-          </div>
-        </div>
-
-        <p className="text-muted small mb-3" style={{ lineHeight: 1.6 }}>{threat.description}</p>
-
-        {/* Endpoint labels */}
-        <div className="mb-3 d-flex flex-column gap-1">
-          <div className="d-flex align-items-start gap-2">
-            <span className="badge bg-danger bg-opacity-20 text-danger border border-danger border-opacity-25 flex-shrink-0">VULN</span>
-            <code className="text-danger small">{threat.vulnEndpoint}</code>
-          </div>
-          <div className="d-flex align-items-start gap-2">
-            <span className="badge bg-success bg-opacity-20 text-success border border-success border-opacity-25 flex-shrink-0">FIX</span>
-            <code className="text-success small">{threat.secureEndpoint}</code>
-          </div>
-        </div>
-
-        {/* Fix description */}
-        <div className="rounded p-2 mb-3 small" style={{ background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.2)' }}>
-          <span className="text-success fw-bold">🛡 Fix: </span>
-          <span className="text-muted">{threat.fix}</span>
-        </div>
-
-        {/* Buttons */}
-        <div className="d-flex gap-2 mt-auto">
-          <button
-            className="btn btn-outline-danger w-50 fw-bold btn-sm"
-            onClick={() => run(true)}
-            disabled={loading.attack}
-          >
-            {loading.attack ? <span className="spinner-border spinner-border-sm" /> : '🔴 Attack'}
-          </button>
-          <button
-            className="btn btn-outline-success w-50 fw-bold btn-sm"
-            onClick={() => run(false)}
-            disabled={loading.defense}
-          >
-            {loading.defense ? <span className="spinner-border spinner-border-sm" /> : '🟢 Defend'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// ─── Main Page ────────────────────────────────────────────────────────────
 const SecurityDemo = () => {
   const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState({});
 
   const handleRun = async (threat, isAttack) => {
     const type = isAttack ? 'attack' : 'defense';
+    const key = `${threat.id}-${type}`;
+    setLoading(prev => ({ ...prev, [key]: true }));
+
     try {
       const res = isAttack ? await threat.attackFn() : await threat.defenseFn();
       setLogs(prev => [{
@@ -273,7 +131,7 @@ const SecurityDemo = () => {
         type,
         message: `${res.status || 200} OK`,
         data: JSON.stringify(res.data, null, 2),
-      }, ...prev].slice(0, 8));
+      }, ...prev].slice(0, 10));
     } catch (err) {
       const status = err.response?.status;
       setLogs(prev => [{
@@ -281,62 +139,107 @@ const SecurityDemo = () => {
         time: new Date().toLocaleTimeString(),
         threat: threat.name,
         type,
-        message: `${status || 'ERR'} ${isAttack ? '← Blocked (good on defense)' : '← Attack failed'}`,
+        message: `${status || 'ERR'} Blocked`,
         data: JSON.stringify(err.response?.data || err.message, null, 2),
-      }, ...prev].slice(0, 8));
+      }, ...prev].slice(0, 10));
+    } finally {
+      setLoading(prev => ({ ...prev, [key]: false }));
     }
   };
 
   return (
-    <div className="container-fluid mt-4 px-4">
-      {/* Header */}
-      <div className="text-center mb-5">
-        <h1 className="display-5 fw-bold text-gradient mb-2">⚔️ STRIDE Threat Model</h1>
-        <p className="text-muted fs-6 mx-auto" style={{ maxWidth: 620 }}>
-          Live interactive demonstration of all 6 STRIDE categories against the OLMS backend.
-          Click <strong className="text-danger">Attack</strong> to see the vulnerability in action,
-          then <strong className="text-success">Defend</strong> to see it blocked.
+    <div className="fade-in">
+      <div className="text-center mb-10">
+        <h1 className="text-gradient" style={{ fontSize: '2.5rem', fontWeight: 800 }}>⚔️ STRIDE Threat Model</h1>
+        <p className="text-muted mx-auto" style={{ maxWidth: '700px' }}>
+          Interactive demonstration of security categories. Click <span className="text-danger">Attack</span> to exploit vulnerabilities,
+          then click <span className="text-success">Defend</span> to see secure implementations block the threat.
         </p>
       </div>
 
-      <div className="row g-4">
-        {/* Left: 6 threat cards (2×3 grid) */}
-        <div className="col-xl-8">
-          <div className="row g-4">
-            {THREATS.map(t => (
-              <div key={t.id} className="col-md-6">
-                <ThreatCard threat={t} onRun={handleRun} />
+      <div className="dashboard-main-grid">
+        {/* Left: Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {THREATS.map(t => (
+            <div key={t.id} className="glass-card flex flex-col" style={{ borderColor: t.color + '44' }}>
+              <div className="flex items-start gap-3 mb-4">
+                <div className="p-2 rounded-lg" style={{ backgroundColor: t.color + '22', color: t.color }}>
+                  {t.icon}
+                </div>
+                <div>
+                  <h4 className="text-white m-0" style={{ fontSize: '1.1rem' }}>{t.name}</h4>
+                  <div className="text-xs" style={{ color: t.color }}>{t.subtitle}</div>
+                </div>
               </div>
-            ))}
-          </div>
+
+              <p className="text-muted text-sm mb-4" style={{ lineHeight: 1.5 }}>{t.description}</p>
+
+              <div className="flex flex-col gap-1 mb-4">
+                <div className="flex items-center gap-2 text-[0.7rem]">
+                  <span className="badge badge-red" style={{ scale: '0.8', transformOrigin: 'left' }}>VULN</span>
+                  <code className="text-danger">{t.vulnEndpoint}</code>
+                </div>
+                <div className="flex items-center gap-2 text-[0.7rem]">
+                  <span className="badge badge-green" style={{ scale: '0.8', transformOrigin: 'left' }}>FIX</span>
+                  <code className="text-success">{t.secureEndpoint}</code>
+                </div>
+              </div>
+
+              <div className="mt-auto flex gap-2 pt-4 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                <button 
+                  className="btn flex-1 py-2 text-xs" 
+                  style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#fca5a5', border: '1px solid rgba(239, 68, 68, 0.3)' }}
+                  onClick={() => handleRun(t, true)}
+                  disabled={loading[`${t.id}-attack`]}
+                >
+                  {loading[`${t.id}-attack`] ? '...' : 'Launch Attack'}
+                </button>
+                <button 
+                  className="btn flex-1 py-2 text-xs" 
+                  style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#6ee7b7', border: '1px solid rgba(16, 185, 129, 0.3)' }}
+                  onClick={() => handleRun(t, false)}
+                  disabled={loading[`${t.id}-defense`]}
+                >
+                  {loading[`${t.id}-defense`] ? '...' : 'Test Defense'}
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
 
-        {/* Right: Live console */}
-        <div className="col-xl-4">
-          <div
-            className="glass-card d-flex flex-column border-info border-opacity-50"
-            style={{ position: 'sticky', top: 90, maxHeight: '85vh' }}
-          >
-            <div className="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center">
-              <h6 className="text-info fw-bold m-0 font-monospace">▶ LIVE RESPONSE CONSOLE</h6>
+        {/* Right: Console */}
+        <div style={{ position: 'sticky', top: '2rem' }}>
+          <div className="glass-card flex-1 flex flex-col p-0">
+            <div className="p-4 border-b flex justify-between items-center" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center gap-2 text-primary font-bold text-sm">
+                <Terminal size={16} /> LIVE RESPONSE CONSOLE
+              </div>
               {logs.length > 0 && (
-                <button className="btn btn-sm btn-outline-secondary py-0 px-2" onClick={() => setLogs([])}>
-                  Clear
-                </button>
+                <button className="text-xs text-muted hover:text-white" onClick={() => setLogs([])}>Clear</button>
               )}
             </div>
-            <div
-              className="p-3 flex-grow-1 overflow-auto"
-              style={{ background: '#050d1a' }}
-            >
+            
+            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4" style={{ background: 'rgba(0,0,0,0.2)' }}>
               {logs.length === 0 ? (
-                <div className="text-center text-muted font-monospace mt-5" style={{ fontSize: '0.8rem' }}>
-                  <div style={{ fontSize: '2rem' }}>🖥</div>
-                  <p className="mt-2">Waiting for actions…</p>
-                  <p>Click Attack or Defend on any threat card.</p>
+                <div className="text-center mt-20 opacity-30">
+                  <Terminal size={48} className="mx-auto mb-2" />
+                  <p className="text-sm">Waiting for triggers...</p>
                 </div>
               ) : (
-                logs.map(log => <LogEntry key={log.id} log={log} />)
+                logs.map(log => (
+                  <div key={log.id} className="fade-in font-mono text-xs">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={log.type === 'attack' ? 'text-danger' : 'text-success'}>
+                        [{log.type.toUpperCase()}] {log.threat}
+                      </span>
+                      <span className="text-[10px] text-muted">{log.time}</span>
+                    </div>
+                    <div className="text-info mb-1">{log.message}</div>
+                    <div className="p-2 rounded bg-black text-muted whitespace-pre-wrap border border-white/5 max-h-[150px] overflow-y-auto">
+                      {log.data}
+                    </div>
+                  </div>
+                ))
               )}
             </div>
           </div>

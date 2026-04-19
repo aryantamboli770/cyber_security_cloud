@@ -61,11 +61,20 @@ router.put('/borrow/:id', protect, logAudit('SECURE_BORROW_UPDATE'), async (req,
                                 .update(`${req.params.id}-${dueDate}-${req.user._id}`)
                                 .digest('hex');
 
-    const borrowing = await Borrowing.findByIdAndUpdate(
-      req.params.id, 
-      { dueDate: requestedDate, integrityHash },
-      { new: true }
-    );
+    const book = await Book.findById(req.params.id);
+    if (!book || book.available <= 0) {
+      return res.status(400).json({ message: 'Book not available' });
+    }
+
+    book.available -= 1;
+    await book.save();
+
+    const borrowing = await Borrowing.create({
+      userId: req.user._id,
+      bookId: req.params.id,
+      dueDate: requestedDate,
+      integrityHash
+    });
     
     res.json(borrowing);
   } catch (err) {
@@ -91,6 +100,67 @@ router.get('/admin/users', protect, verifyRole(['admin']), logAudit('SECURE_ADMI
   try {
     const users = await User.find({}).select('-password');
     res.json(users);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// 2.5 RETURN Book (Secure)
+router.put('/return/:identifier', protect, logAudit('SECURE_RETURN'), async (req, res) => {
+  try {
+    const { identifier } = req.params;
+    let borrowing;
+
+    // 1. Try finding by ID first
+    if (mongoose.Types.ObjectId.isValid(identifier)) {
+      borrowing = await Borrowing.findById(identifier);
+    }
+
+    // 2. If not found or not ID, try finding by Book Title for this user
+    if (!borrowing) {
+      const book = await Book.findOne({ title: { $regex: new RegExp(`^${identifier}$`, 'i') } });
+      if (book) {
+        borrowing = await Borrowing.findOne({ bookId: book._id, userId: req.user._id, status: 'borrowed' });
+      }
+    }
+    
+    if (!borrowing) return res.status(404).json({ message: 'Active borrowing record not found for this book' });
+    
+    // Ownership check (IDOR Defense)
+    if (borrowing.userId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Security Breach: Unauthorized return attempt blocked.' });
+    }
+
+    if (borrowing.status === 'returned') {
+      return res.status(400).json({ message: 'Book already returned' });
+    }
+
+    // Update borrowing
+    borrowing.status = 'returned';
+    borrowing.returnDate = new Date();
+    await borrowing.save();
+
+    // Increment book availability
+    const bookRecord = await Book.findById(borrowing.bookId);
+    if (bookRecord) {
+      bookRecord.available += 1;
+      await bookRecord.save();
+    }
+
+    res.json({ message: `Successfully returned: ${bookRecord?.title || 'Book'}`, borrowing });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// 7. Get all borrowings for admin
+router.get('/admin/borrowings', protect, verifyRole(['admin']), logAudit('SECURE_ADMIN_BORROWINGS_VIEW'), async (req, res) => {
+  try {
+    const borrowings = await Borrowing.find({})
+      .populate('userId', 'name email')
+      .populate('bookId', 'title isbn')
+      .sort({ borrowDate: -1 });
+    res.json(borrowings);
   } catch (err) {
     res.status(500).json({ message: 'Server error' });
   }

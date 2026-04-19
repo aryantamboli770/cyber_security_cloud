@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const path = require('path');
 
 // Load .env from project root
-dotenv.config({ path: path.join(__dirname, '../../.env') });
+dotenv.config({ path: path.join(__dirname, '../.env') });
 
 const User     = require('../models/User');
 const Book     = require('../models/Book');

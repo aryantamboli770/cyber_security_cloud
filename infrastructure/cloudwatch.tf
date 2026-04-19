@@ -1,41 +1,30 @@
-# ─────────────────────────────────────────────────────────────────────────────
-# OLMS Cloud Infrastructure — CloudWatch (Monitoring, Alarms, Dashboard)
-# ─────────────────────────────────────────────────────────────────────────────
-
-# ─── Log Groups ──────────────────────────────────────────────────────────────
 resource "aws_cloudwatch_log_group" "backend" {
   name              = "/olms/backend"
   retention_in_days = 7
-  tags              = { Name = "${var.project_name}-backend-logs" }
 }
 
 resource "aws_cloudwatch_log_group" "frontend" {
   name              = "/olms/frontend"
   retention_in_days = 7
-  tags              = { Name = "${var.project_name}-frontend-logs" }
 }
 
 resource "aws_cloudwatch_log_group" "waf" {
-  name              = "aws-waf-logs-${var.project_name}"
+  name              = "/olms/waf"
   retention_in_days = 14
-  tags              = { Name = "${var.project_name}-waf-logs" }
 }
 
-# ─── SNS Topic for Alarms ───────────────────────────────────────────────────
-resource "aws_sns_topic" "alarms" {
-  name = "${var.project_name}-alarms"
-  tags = { Name = "${var.project_name}-alarms" }
+resource "aws_sns_topic" "olms_alerts" {
+  name = "olms-alerts"
 }
 
 resource "aws_sns_topic_subscription" "email" {
-  topic_arn = aws_sns_topic.alarms.arn
+  topic_arn = aws_sns_topic.olms_alerts.arn
   protocol  = "email"
   endpoint  = var.alert_email
 }
 
-# ─── Alarm: ECS CPU Utilization > 80% ───────────────────────────────────────
-resource "aws_cloudwatch_metric_alarm" "ecs_cpu_high" {
-  alarm_name          = "${var.project_name}-ecs-cpu-high"
+resource "aws_cloudwatch_metric_alarm" "cpu_high" {
+  alarm_name          = "olms-cpu-high"
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 2
   metric_name         = "CPUUtilization"
@@ -43,20 +32,15 @@ resource "aws_cloudwatch_metric_alarm" "ecs_cpu_high" {
   period              = 300
   statistic           = "Average"
   threshold           = 80
-  alarm_description   = "ECS CPU utilization exceeds 80%"
-  alarm_actions       = [aws_sns_topic.alarms.arn]
-
   dimensions = {
-    ClusterName = aws_ecs_cluster.main.name
-    ServiceName = aws_ecs_service.main.name
+    ClusterName = "olms-cluster"
+    ServiceName = "olms-service"
   }
-
-  tags = { Name = "${var.project_name}-cpu-alarm" }
+  alarm_actions = [aws_sns_topic.olms_alerts.arn]
 }
 
-# ─── Alarm: ALB 5xx Errors > 10 ─────────────────────────────────────────────
-resource "aws_cloudwatch_metric_alarm" "alb_5xx_errors" {
-  alarm_name          = "${var.project_name}-alb-5xx-errors"
+resource "aws_cloudwatch_metric_alarm" "errors_5xx" {
+  alarm_name          = "olms-errors-5xx"
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 1
   metric_name         = "HTTPCode_Target_5XX_Count"
@@ -64,21 +48,14 @@ resource "aws_cloudwatch_metric_alarm" "alb_5xx_errors" {
   period              = 300
   statistic           = "Sum"
   threshold           = 10
-  alarm_description   = "More than 10 5xx errors in 5 minutes"
-  alarm_actions       = [aws_sns_topic.alarms.arn]
-  treat_missing_data  = "notBreaching"
-
+  alarm_actions       = [aws_sns_topic.olms_alerts.arn]
   dimensions = {
-    LoadBalancer = aws_lb.main.arn_suffix
+    LoadBalancer = aws_lb.olms_alb.arn_suffix
   }
-
-  tags = { Name = "${var.project_name}-5xx-alarm" }
 }
 
-# ─── CloudWatch Dashboard ───────────────────────────────────────────────────
-resource "aws_cloudwatch_dashboard" "main" {
-  dashboard_name = "${var.project_name}-monitoring"
-
+resource "aws_cloudwatch_dashboard" "olms" {
+  dashboard_name = "olms-monitoring"
   dashboard_body = jsonencode({
     widgets = [
       {
@@ -88,15 +65,14 @@ resource "aws_cloudwatch_dashboard" "main" {
         width  = 12
         height = 6
         properties = {
-          title   = "ECS CPU Utilization"
+          title = "ECS CPU %"
           metrics = [
-            ["AWS/ECS", "CPUUtilization", "ClusterName", aws_ecs_cluster.main.name,
-             "ServiceName", aws_ecs_service.main.name]
+            ["AWS/ECS", "CPUUtilization", "ClusterName", "olms-cluster", "ServiceName", "olms-service"]
           ]
           period = 300
           stat   = "Average"
-          region = var.aws_region
           view   = "timeSeries"
+          region = var.aws_region
         }
       },
       {
@@ -106,14 +82,14 @@ resource "aws_cloudwatch_dashboard" "main" {
         width  = 12
         height = 6
         properties = {
-          title   = "ALB Request Count"
+          title = "ALB Requests"
           metrics = [
-            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", aws_lb.main.arn_suffix]
+            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", aws_lb.olms_alb.arn_suffix]
           ]
           period = 300
           stat   = "Sum"
-          region = var.aws_region
           view   = "timeSeries"
+          region = var.aws_region
         }
       },
       {
@@ -123,15 +99,14 @@ resource "aws_cloudwatch_dashboard" "main" {
         width  = 12
         height = 6
         properties = {
-          title = "WAF Blocked Requests"
+          title = "WAF Blocked"
           metrics = [
-            ["AWS/WAFV2", "BlockedRequests", "WebACL", "${var.project_name}-waf",
-             "Region", "Global", "Rule", "ALL"]
+            ["AWS/WAFV2", "BlockedRequests", "WebACL", "olms-waf", "Rule", "ALL", "Region", var.aws_region]
           ]
           period = 300
           stat   = "Sum"
-          region = var.aws_region
           view   = "timeSeries"
+          region = var.aws_region
         }
       },
       {
@@ -141,15 +116,14 @@ resource "aws_cloudwatch_dashboard" "main" {
         width  = 12
         height = 6
         properties = {
-          title   = "ECS Memory Utilization"
+          title = "5xx Errors"
           metrics = [
-            ["AWS/ECS", "MemoryUtilization", "ClusterName", aws_ecs_cluster.main.name,
-             "ServiceName", aws_ecs_service.main.name]
+            ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", aws_lb.olms_alb.arn_suffix]
           ]
           period = 300
-          stat   = "Average"
-          region = var.aws_region
+          stat   = "Sum"
           view   = "timeSeries"
+          region = var.aws_region
         }
       }
     ]

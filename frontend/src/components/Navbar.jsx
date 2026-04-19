@@ -53,6 +53,16 @@ const Navbar = () => {
                     </li>
                   </>
                 )}
+                <li className="nav-item dropdown">
+                  <a className="nav-link dropdown-toggle px-3 text-info fw-bold" href="#" id="cloudDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    ☁️ Cloud
+                  </a>
+                  <ul className="dropdown-menu dropdown-menu-dark" aria-labelledby="cloudDropdown">
+                    <li><Link className="dropdown-item" to="/cloud-overview">Cloud overview</Link></li>
+                    <li><Link className="dropdown-item" to="/security-status">Security status</Link></li>
+                    <li><Link className="dropdown-item" to="/system-health">System health</Link></li>
+                  </ul>
+                </li>
               </>
             )}
             <li className="nav-item">

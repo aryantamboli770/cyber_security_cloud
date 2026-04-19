@@ -1,39 +1,53 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const User = require('../models/User');
 const Book = require('../models/Book');
 const Borrowing = require('../models/Borrowing');
 const jwt = require('jsonwebtoken');
+const { logAudit } = require('../middleware/audit');
+const { protect } = require('../middleware/auth');
 
-// 1. SPOOFING: Vulnerable Login (No bcrypt check, plain text assumed or weak check, no rate limit)
-router.post('/login', async (req, res) => {
+// 1. SPOOFING: Vulnerable Login
+router.post('/login', logAudit('VULNERABLE_LOGIN'), async (req, res) => {
   const { email, password } = req.body;
-  // VULNERABILITY: Directly finding by email and password without hashing (or weak comparison)
-  // For demo, we just check if a user exists with this email and password matches exactly what is in DB
   const user = await User.findOne({ email });
   
-  if (user && password === 'Password@123') { // Hardcoded bypass or plain text comparison
-      const token = jwt.sign({ id: user._id, role: user.role }, 'secret'); // Weak secret, no expiry
-      return res.json({ token, user });
-  } else if (user && user.password === password) {
-      // Plain text check (assumes vulnerable DB state)
-      const token = jwt.sign({ id: user._id, role: user.role }, 'secret');
+  if (user && (password === 'Password@123' || user.password === password)) {
+      const token = jwt.sign({ id: user._id, role: user.role }, 'secret'); // Always use weak secret
       return res.json({ token, user });
   }
   
   res.status(401).json({ message: 'Invalid credentials' });
 });
 
-// 2. TAMPERING: Vulnerable Borrow (No validation on due date, no integrity check)
-router.put('/borrow/:id', async (req, res) => {
+// 2. TAMPERING: Vulnerable Borrow
+router.put('/borrow/:id', logAudit('VULNERABLE_BORROW'), async (req, res) => {
   try {
     const { dueDate } = req.body;
     // VULNERABILITY: User can pass ANY due date, even in the past, or manipulate other fields
-    const borrowing = await Borrowing.findByIdAndUpdate(
-      req.params.id, 
-      { dueDate: new Date(dueDate) },
-      { new: true }
-    );
+    const book = await Book.findById(req.params.id);
+    if (book) {
+      book.available -= 1;
+      await book.save();
+    }
+
+    // Try to get user from token if present, otherwise anonymous
+    let userId = new mongoose.Types.ObjectId();
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        // VULNERABILITY: Vulnerable routes use the weak secret 'secret'
+        const decoded = jwt.verify(authHeader.split(' ')[1], 'secret');
+        userId = decoded.id;
+      } catch (e) {}
+    }
+
+    const borrowing = await Borrowing.create({
+      userId: userId,
+      bookId: req.params.id,
+      dueDate: new Date(dueDate)
+    });
     res.json(borrowing);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -59,6 +73,43 @@ router.get('/admin/users', async (req, res) => {
     // VULNERABILITY: Any user who reaches this endpoint can get all users (no verifyRole middleware)
     const users = await User.find({});
     res.json(users);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 2.5 RETURN Book (Vulnerable - IDOR & Weak Search)
+router.put('/return/:identifier', logAudit('VULNERABLE_RETURN'), async (req, res) => {
+  try {
+    const { identifier } = req.params;
+    let borrowing;
+
+    // 1. Try finding by ID
+    if (mongoose.Types.ObjectId.isValid(identifier)) {
+      borrowing = await Borrowing.findById(identifier);
+    }
+
+    // 2. Weak search by book title (no user ownership check)
+    if (!borrowing) {
+      const book = await Book.findOne({ title: { $regex: new RegExp(`^${identifier}$`, 'i') } });
+      if (book) {
+        // VULNERABILITY: Just finds the FIRST active loan for this book, regardless of who owns it!
+        borrowing = await Borrowing.findOne({ bookId: book._id, status: 'borrowed' });
+      }
+    }
+
+    if (!borrowing) return res.status(404).json({ message: 'Borrowing record not found' });
+
+    borrowing.status = 'returned';
+    borrowing.returnDate = new Date();
+    await borrowing.save();
+
+    const bookRecord = await Book.findById(borrowing.bookId);
+    if (bookRecord) {
+      bookRecord.available += 1;
+      await bookRecord.save();
+    }
+    res.json({ message: `Vulnerable Return Success: ${bookRecord?.title}`, borrowing });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

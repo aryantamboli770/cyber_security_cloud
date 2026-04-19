@@ -1,91 +1,58 @@
-# ─────────────────────────────────────────────────────────────────────────────
-# OLMS Cloud Infrastructure — WAFv2 (Web Application Firewall)
-# ─────────────────────────────────────────────────────────────────────────────
-
-resource "aws_wafv2_web_acl" "main" {
-  name        = "${var.project_name}-waf"
-  description = "OLMS WAF — blocks SQLi, XSS, and rate-limits requests"
-  scope       = "CLOUDFRONT"
-  # WAFv2 for CloudFront must be created in us-east-1 (enforced by provider)
-
-  default_action {
-    allow {}
-  }
-
-  # ─── Rule 1: AWS Common Rule Set (SQLi + XSS protection) ───────────────
+resource "aws_wafv2_web_acl" "olms_waf" {
+  name  = "olms-waf"
+  scope = "CLOUDFRONT"
+  default_action { allow {} }
   rule {
-    name     = "AWSManagedRulesCommonRuleSet"
+    name     = "CommonRuleSet"
     priority = 1
-
-    override_action {
-      none {}
-    }
-
+    override_action { none {} }
     statement {
       managed_rule_group_statement {
         name        = "AWSManagedRulesCommonRuleSet"
         vendor_name = "AWS"
       }
     }
-
     visibility_config {
-      sampled_requests_enabled   = true
       cloudwatch_metrics_enabled = true
-      metric_name                = "${var.project_name}-common-rules"
+      metric_name                = "CommonRuleSet"
+      sampled_requests_enabled   = true
     }
   }
-
-  # ─── Rule 2: Known Bad Inputs Rule Set ─────────────────────────────────
   rule {
-    name     = "AWSManagedRulesKnownBadInputsRuleSet"
+    name     = "KnownBadInputs"
     priority = 2
-
-    override_action {
-      none {}
-    }
-
+    override_action { none {} }
     statement {
       managed_rule_group_statement {
         name        = "AWSManagedRulesKnownBadInputsRuleSet"
         vendor_name = "AWS"
       }
     }
-
     visibility_config {
-      sampled_requests_enabled   = true
       cloudwatch_metrics_enabled = true
-      metric_name                = "${var.project_name}-bad-inputs"
+      metric_name                = "KnownBadInputs"
+      sampled_requests_enabled   = true
     }
   }
-
-  # ─── Rule 3: Rate Limiting (2000 requests per 5 min per IP) ────────────
   rule {
-    name     = "RateLimitRule"
+    name     = "RateLimit"
     priority = 3
-
-    action {
-      block {}
-    }
-
+    action { block {} }
     statement {
       rate_based_statement {
         limit              = 2000
         aggregate_key_type = "IP"
       }
     }
-
     visibility_config {
-      sampled_requests_enabled   = true
       cloudwatch_metrics_enabled = true
-      metric_name                = "${var.project_name}-rate-limit"
+      metric_name                = "RateLimit"
+      sampled_requests_enabled   = true
     }
   }
-
   visibility_config {
-    sampled_requests_enabled   = true
     cloudwatch_metrics_enabled = true
-    metric_name                = "${var.project_name}-waf-global"
+    metric_name                = "olms-waf-metrics"
+    sampled_requests_enabled   = true
   }
-
-  tags = { Name = "${var.project_name}-waf" }
 }
