@@ -27,9 +27,11 @@ router.put('/borrow/:id', logAudit('VULNERABLE_BORROW'), async (req, res) => {
     const { dueDate } = req.body;
     // VULNERABILITY: User can pass ANY due date, even in the past, or manipulate other fields
     const book = await Book.findById(req.params.id);
-    if (book) {
+    if (book && book.available > 0) {
       book.available -= 1;
       await book.save();
+    } else if (book && book.available <= 0) {
+       return res.status(400).json({ message: 'No copies left in this vulnerable demo!' });
     }
 
     // Try to get user from token if present, otherwise anonymous

@@ -132,7 +132,23 @@ const Books = () => {
               <div>
                 <div className="flex justify-between items-start mb-2">
                   <h4 className="text-white m-0" style={{ fontSize: '1.25rem', lineHeight: 1.3 }}>{book.title}</h4>
-                  <span className="badge badge-purple">{book.category}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full" style={{ 
+                      backgroundColor: 
+                        book.category === 'CS' ? 'var(--accent-primary)' : 
+                        book.category === 'Math' ? 'var(--accent-secondary)' : 
+                        book.category === 'Science' ? 'var(--accent-success)' : 
+                        book.category === 'Literature' ? 'var(--accent-warning)' : 
+                        'var(--text-muted)' 
+                    }}></div>
+                    <span className="badge badge-purple" style={{ 
+                      background: 'rgba(255,255,255,0.05)', 
+                      border: '1px solid rgba(255,255,255,0.1)',
+                      color: 'var(--text-main)'
+                    }}>
+                      {book.category}
+                    </span>
+                  </div>
                 </div>
                 <p className="text-muted mb-4" style={{ fontSize: '0.9rem' }}>By {book.author}</p>
                 <div className="flex items-center gap-2 mb-4">

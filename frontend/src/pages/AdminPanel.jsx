@@ -257,7 +257,17 @@ const AdminPanel = () => {
                         <td className="p-4 text-white font-bold">{b.title}</td>
                         <td className="p-4 text-muted">{b.author}</td>
                         <td className="p-4">
-                          <span className="badge badge-purple">{b.category}</span>
+                          <div className="flex items-center gap-2">
+                            <div className="w-2.5 h-2.5 rounded-full" style={{ 
+                              backgroundColor: 
+                                b.category === 'CS' ? 'var(--accent-primary)' : 
+                                b.category === 'Math' ? 'var(--accent-secondary)' : 
+                                b.category === 'Science' ? 'var(--accent-success)' : 
+                                b.category === 'Literature' ? 'var(--accent-warning)' : 
+                                'var(--text-muted)' 
+                            }}></div>
+                            <span className="text-white text-xs font-semibold">{b.category}</span>
+                          </div>
                         </td>
                         <td className="p-4">
                           <span className={`badge ${b.available > 0 ? 'badge-green' : 'badge-red'}`}>
