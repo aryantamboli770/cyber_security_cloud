@@ -1,52 +1,101 @@
-# Online Library Management System (OLMS) Security Demo
+# 🛡️ Secure MERN OLMS (Cyber-Security Platform)
 
-A complete MERN stack application built to demonstrate the STRIDE threat model with intentionally vulnerable and properly secured endpoints.
+[![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](https://opensource.org/licenses/MIT)
+[![Build: Success](https://img.shields.io/badge/Build-Production--Ready-success.svg)]()
+[![Stack: MERN](https://img.shields.io/badge/Stack-MERN-blue.svg)]()
 
-## Architecture
+A high-performance, professional-grade **Online Library Management System (OLMS)** designed specifically for **Cyber-Security Education**. This platform demonstrates the **STRIDE Threat Model** in a live MERN environment, featuring an interactive "Attack Lab" and real-time AWS infrastructure telemetry.
 
-```text
-+-------------------+        +--------------------+        +-------------------+
-|  React Frontend   |        |  Express Backend   |        |  MongoDB Atlas    |
-|  (Vite + Axios)   | <====> |  (REST + Auth)     | <====> |  (Cloud DB)       |
-+-------------------+        +--------------------+        +-------------------+
-         |                             |                             |
-         v                             v                             v
-  Dark Theme UI                 STRIDE Endpoints             Users, Books, Logs
+---
+
+## 🚀 Key Features
+
+### ⚔️ The Attack Lab (Security Lab)
+*   **Terminal Simulator:** A custom-built CLI emulator that demonstrates 9 strictly open-source security tools (**Gobuster, Mitmproxy, Nosqlmap, Snyk, Checkov, Gitleaks, Commix, Wapiti, and Bettercap**).
+*   **Live Attack Map:** A WebSocket-powered visualization showing real-time incoming threats (SQLi, NoSQLi, XSS, Path Traversal) with a pulsed geolocation interface.
+*   **AI Threat Analyst:** Integrated Gemini AI for log analysis and behavioral threat hunting.
+
+### 🛡️ Dual-State Security
+*   **Vulnerable Mode:** Intentionally exposes standard security flaws (IDOR, NoSQL Injection, Plain-text storage) for training.
+*   **Secure Mode:** Implements enterprise-grade defenses including `bcrypt` hashing, `express-validator` sanitization, and strict Role-Based Access Control (RBAC).
+
+### ☁️ Infrastructure & Monitoring
+*   **AWS Cloud Ready:** Fully containerized for ECS Fargate, protected by AWS WAF and distributed via ALB.
+*   **Cloud Overview Dashboard:** Real-time visualization of AWS CloudWatch metrics (WAF Blocks, Request Count, System Health).
+*   **Audit Repository:** Comprehensive logging system (`logAudit` middleware) tracking every system interaction for non-repudiation.
+
+### 🎨 Premium UI/UX
+*   **Modern Aesthetics:** Dark-mode glassmorphic design with a strict CSS Grid system to prevent element overlapping.
+*   **Circular Visualization:** Category markers (Literature, Math, CS) use a sophisticated, perfectly circular color-dot system for enhanced clarity.
+
+---
+
+## 🛠️ Technology Stack
+
+*   **Frontend:** React 18, Vite, Lucide Icons, Chart.js, TailwindCSS (Architecture), CSS Grid.
+*   **Backend:** Node.js, Express, MongoDB (Atlas), WebSockets (ws), JWT, HMAC (Crypto).
+*   **Security Tools:** 9+ FOSS Tools integration, custom WAF middleware.
+*   **Infrastructure:** Terraform (IaC), AWS (ECS, ALB, WAF, CloudWatch).
+
+---
+
+## 📦 Setup & Installation
+
+### 1. Prerequisites
+*   Node.js v16+
+*   MongoDB Atlas Account (URI)
+
+### 2. Quick Install
+```bash
+# Clone the repository
+git clone https://github.com/aryantamboli770/cyber_security_cloud.git
+cd cyber_security_cloud
+
+# Install all dependencies
+npm install:all
 ```
 
-## Setup Instructions
+### 3. Environment Configuration
+Create a `.env` file in the `backend/` directory:
+```env
+MONGODB_URI=your_mongodb_atlas_uri
+JWT_SECRET=your_32_char_secret
+JWT_EXPIRY=15m
+PORT=5000
+NODE_ENV=development
+```
 
-1. **Prerequisites**: Node.js v18+ and a free MongoDB Atlas Cluster.
-2. **Database Setup**:
-   - Create a free M0 cluster on MongoDB Atlas.
-   - Get your connection string.
-   - Copy `.env.example` to `backend/.env` and paste your connection string.
-3. **Installation**:
-   ```bash
-   npm run install:all
-   ```
-4. **Seed Database**:
-   ```bash
-   npm run seed
-   ```
-5. **Run Application**:
-   ```bash
-   npm run dev
-   ```
+### 4. Database Seeding
+Populate the system with 20+ books and pre-configured security accounts:
+```bash
+npm run seed
+```
 
-## Demo Guide (STRIDE)
+### 5. Run Development
+```bash
+npm run dev
+```
 
-The `/security-demo` page contains interactive demonstrations. You can also run the automated Node.js scripts in `security_tests/`:
+---
 
-1. **Spoofing (Credential Stuffing)**: `node security_tests/test_spoofing.js`
-2. **Tampering (Data Manipulation)**: `node security_tests/test_tampering.js`
-3. **Repudiation (Audit Log Bypass)**: `node security_tests/test_repudiation.js`
-4. **Information Disclosure (NoSQLi)**: `node security_tests/test_nosql_injection.js`
-5. **Denial of Service (Flood)**: `node security_tests/test_dos.js`
-6. **Elevation of Privilege (RBAC Bypass)**: `node security_tests/test_privilege.js`
+## 📖 STRIDE Demonstration Guide
 
-## Free Alternative Tools
+The platform is mapped against the STRIDE model:
 
-- **Wapiti (Web Scanner)**: `wapiti -u http://localhost:5000`
-- **ffuf (Fuzzer)**: `ffuf -u http://localhost:5000/FUZZ -w wordlist.txt`
-- **Wappalyzer**: Use the browser extension to fingerprint the stack.
+| Threat | Vulnerability Demo | Defense Implemented |
+| :--- | :--- | :--- |
+| **Spoofing** | Plain-text login / Victim account | Bcrypt + 15m JWT Session |
+| **Tampering** | Mitmproxy due-date manipulation | HMAC Signature + Date Validation |
+| **Repudiation** | Log bypass simulation | `logAudit` middleware (Saves IP/ID) |
+| **Info Disclosure** | Nosqlmap / Gobuster bait paths | WAF + robots.txt + generic errors |
+| **Denial of Service** | Attack Map Flood Spikes | `express-rate-limit` (100 req/15min) |
+| **Elevation** | Admin Panel Role Bypass | `verifyRole(['admin'])` RBAC |
+
+---
+
+## 🤝 Contributors
+*   **Aryan Tamboli** - Lead Security Architect
+*   **Yash** - Cloud & Infrastructure Specialist
+
+---
+**Disclaimer:** This tool is for educational purposes only. Do not use against unauthorized systems. 🛡️
